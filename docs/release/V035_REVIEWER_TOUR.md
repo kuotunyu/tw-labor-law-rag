@@ -6,7 +6,7 @@
 
 一般語言模型容易在法規問題上混合記憶、推測與過期資訊。本專案將回答限制在 2026-08-29 稽核的台灣 15 部勞動法規／884 條非刪除條文，先檢索、重排，再把最多五筆法源交給生成模型。沒有足夠依據時，系統必須拒答。
 
-展示環境是邀請制 private Space。訪客自行提供 Gemini 或 OpenAI API Key；站長不提供模型額度。Key 只進入單次 request header 與 request-scoped provider client，不寫入檔案、回答歷史或共用設定。
+本導覽最初用於邀請制展示。自 2026-09-22 起，請依[公開展示說明](../private-demo.md)操作。訪客自備 Gemini 或 OpenAI API Key，費用由金鑰持有人負擔。若只想檢查評估結果，可直接看[逐題紀錄](../../eval/official/README.md)。
 
 ## 0:30–1:15 — Why Hybrid Search
 
@@ -37,7 +37,7 @@ BM25 擅長條號、法規專有名詞與精確詞彙；BGE-M3 向量檢索補�
 
 ## 2:30–3:00 — BYOK security and free infrastructure
 
-private Hugging Face Space 固定使用免費 `cpu-basic`、單一 replica、無付費持久 storage。Qdrant 使用 Free Tier；runtime key 只可讀目前 candidate 的 fixed/structure collections。建索引使用的 writer/transition keys 已撤銷。公開原始碼與私有執行資料的分界由 [`release/public-files.txt`](../../release/public-files.txt) 及 release verifier 強制執行。
+以下為 v0.3.5 驗收當時的部署紀錄。當時的邀請制 Hugging Face Space 使用免費 `cpu-basic`、單一 replica、無付費持久 storage。Qdrant 使用 Free Tier；runtime key 只可讀目前 candidate 的 fixed/structure collections。建索引使用的 writer/transition keys 已撤銷。公開原始碼與私有執行資料的分界由 [`release/public-files.txt`](../../release/public-files.txt) 及 release verifier 強制執行。
 
 ## Reproduce without provider keys
 

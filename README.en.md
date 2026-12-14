@@ -13,7 +13,15 @@ Ask a plain-language question about Taiwanese labour law (how overtime pay is ca
 
 > **TL;DR** — Hybrid RAG: BM25 + BGE-M3 dense retrieval fused with RRF, reranked by `bge-reranker-v2-m3`, article-level citations, two-stage refusal. FastAPI + Streamlit, Docker.
 
-![Streamlit UI demo: a marriage-leave question answered with cited sources and the retrieval debug panel](docs/screenshot-demo.png)
+![Start screen with a provider selector, a field for your own API key and example questions](docs/screenshot-demo.png)
+
+**Check the results without an API key.** The [per-question records](eval/official/README.md) show that 29 of 30 answerable questions retrieved the correct article in the top five results on the 2026-08-29 snapshot.
+
+Run this command from the root of a fresh, full Git clone of the public repository. It recomputes retrieval and refusal metrics and checks release history across local branches, tags and remote-tracking branches. You need uv, Python 3.12 and network access for the initial package setup. You can skip the model, corpus download and index build. See [application setup](docs/reproduce.en.md) for the full stack.
+
+```bash
+uv run --no-project --python 3.12 --with pydantic==2.13.4 --with pydantic-settings==2.14.2 python -B scripts/verify_release.py
+```
 
 ## Results
 

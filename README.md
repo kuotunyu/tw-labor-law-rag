@@ -13,7 +13,15 @@ app_port: 7860
 
 > **TL;DR** — Hybrid RAG over 15 Taiwanese labour statutes (884 articles): BM25 + BGE-M3 dense retrieval fused with RRF, reranked by bge-reranker-v2-m3. Answers cite the exact article; the system refuses when the law does not support an answer. FastAPI + Streamlit, Docker.
 
-![Streamlit UI 問答示範:婚假問題,附引用來源與檢索 debug 面板](docs/screenshot-demo.png)
+![展示起始畫面，可選擇模型供應商、輸入自己的 API 金鑰並挑選範例問題](docs/screenshot-demo.png)
+
+**免金鑰核對**　[逐題評估紀錄](eval/official/README.md)顯示，在 2026-08-29 的快照中，30 題可回答的問題有 29 題在前五筆檢索結果找到正確條文。
+
+在完整的公開 Git 複本根目錄執行下列指令，可重算檢索與拒答數字並檢查發布歷史。首次執行需要 uv、Python 3.12 及網路取得所需套件。這條路徑省去模型、語料下載與索引建置。驗證器會檢查本機分支、標籤與遠端追蹤分支，建議使用全新複本。完整應用程式另見[安裝與重現](docs/reproduce.md)。
+
+```bash
+uv run --no-project --python 3.12 --with pydantic==2.13.4 --with pydantic-settings==2.14.2 python -B scripts/verify_release.py
+```
 
 ## 結果
 

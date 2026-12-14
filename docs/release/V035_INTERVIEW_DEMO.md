@@ -1,6 +1,6 @@
 # v0.3.5 Interview Demonstration Script
 
-目標時間 3–5 分鐘。Live demo 僅限已獲邀請的 private Space 使用者，並使用展示者自己的 Gemini/OpenAI API Key。生成文字可能因 provider 而異；以下固定驗收的是檢索、路由、拒答與引用來源，不是逐字答案。
+目標時間 3–5 分鐘。這份腳本最初用於邀請制展示。自 2026-09-22 起，使用[公開 BYOK 展示](../private-demo.md)時請自備 Gemini 或 OpenAI API Key。生成文字可能因 provider 而異；以下固定驗收的是檢索、路由、拒答與引用來源，不是逐字答案。
 
 ## 開場（20 秒）
 
@@ -46,4 +46,4 @@
 - faithfulness/relevancy 是 archived provider evidence，公開 repository 可重聚合數字，但刻意不發布完整回答與 judge 理由，因此不能聲稱可獨立重判。
 - 系統不是法律意見，且 snapshot 後的新修法或法規外問題必須先人工更新／擴充知識庫。
 
-若 private Space 睡眠、尚在啟動或 provider 暫時不可用，改走 [`V035_REVIEWER_TOUR.md`](V035_REVIEWER_TOUR.md) 與 [`eval/official/`](../../eval/official/README.md) 的完全離線證據，不為了 demo 改用付費硬體。
+若公開 Space 休眠、尚在啟動或 provider 暫時不可用，改走 [`V035_REVIEWER_TOUR.md`](V035_REVIEWER_TOUR.md) 與 [`eval/official/`](../../eval/official/README.md) 的完全離線證據，不為了 demo 改用付費硬體。
