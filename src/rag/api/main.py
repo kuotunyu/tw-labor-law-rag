@@ -207,7 +207,12 @@ async def lifespan(app: FastAPI):
         model_name=settings.embedding_model,
         model_revision=settings.embedding_model_revision,
         device=settings.device,
-        cache_path=settings.storage_dir / "emb_cache.sqlite",
+        # Public BYOK only embeds visitors' questions; do not keep them on disk.
+        cache_path=(
+            None
+            if settings.public_byok_enabled
+            else settings.storage_dir / "emb_cache.sqlite"
+        ),
     )
     state.store = VectorStore(settings)
     state.reranker = Reranker(

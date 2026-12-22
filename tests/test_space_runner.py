@@ -133,13 +133,17 @@ def test_space_commands_bind_only_streamlit_to_public_port():
     ui_command = run_space.ui_command()
 
     assert api_command[-4:] == ["--host", "127.0.0.1", "--port", "8000"]
-    assert ui_command[-6:] == [
+    assert ui_command[-10:] == [
         "--server.address",
         "0.0.0.0",
         "--server.port",
         "7860",
         "--server.headless",
         "true",
+        "--server.maxUploadSize",
+        "1",
+        "--browser.gatherUsageStats",
+        "false",
     ]
 
 

@@ -37,6 +37,12 @@ def ui_command() -> list[str]:
         "7860",
         "--server.headless",
         "true",
+        # The UI has no uploader, but Streamlit's upload route stays open; its
+        # default limit is 200 MB per file.
+        "--server.maxUploadSize",
+        "1",
+        "--browser.gatherUsageStats",
+        "false",
     ]
 
 

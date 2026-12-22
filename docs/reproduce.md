@@ -2,7 +2,7 @@
 
 [English](reproduce.en.md) ｜ [繁體中文](reproduce.md)
 
-[README](../README.md) 只留最短的啟動方式；完整的執行、測試與檢查說明原樣移到這裡。
+[README](../README.md) 只留最短的啟動方式；完整的執行、測試與檢查說明移到這裡。
 
 ## 在本機跑起來
 
@@ -27,7 +27,7 @@ uv run python scripts/ask.py "加班費怎麼算?"
 
 # 6. 或啟動 API + 前端
 uv run python scripts/run_api.py &          # http://localhost:8000/docs
-uv run streamlit run ui/app.py              # http://localhost:8501
+uv run streamlit run ui/app.py --server.address 127.0.0.1   # http://localhost:8501
 ```
 
 ### 用 Docker(Qdrant server mode)

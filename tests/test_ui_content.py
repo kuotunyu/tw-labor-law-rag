@@ -33,7 +33,7 @@ def test_examples_are_unique_grouped_and_cover_the_demo_journey():
 
 def test_byok_privacy_points_explain_storage_and_cost_ownership():
     assert BYOK_PRIVACY_POINTS == (
-        "只保留在目前瀏覽器工作階段",
+        "API Key 只保留在目前瀏覽器工作階段",
         "不寫入檔案或聊天紀錄",
         "模型費用由 API Key 持有人承擔",
     )

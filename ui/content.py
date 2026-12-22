@@ -27,7 +27,7 @@ class ExampleQuestion:
 KNOWLEDGE_BASE = KnowledgeBaseSummary("2026-08-29", 15, 884)
 
 BYOK_PRIVACY_POINTS = (
-    "只保留在目前瀏覽器工作階段",
+    "API Key 只保留在目前瀏覽器工作階段",
     "不寫入檔案或聊天紀錄",
     "模型費用由 API Key 持有人承擔",
 )

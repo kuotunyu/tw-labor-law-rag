@@ -5,6 +5,30 @@ from threading import Thread
 
 from streamlit.testing.v1 import AppTest
 
+from scripts.run_ui_fixture_api import FixtureHandler
+
+
+def test_rejected_demo_session_tells_the_visitor_to_reload(monkeypatch):
+    server = ThreadingHTTPServer(("127.0.0.1", 0), FixtureHandler)
+    thread = Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    monkeypatch.setenv("API_URL", f"http://127.0.0.1:{server.server_port}")
+
+    try:
+        app_path = Path(__file__).parents[1] / "ui" / "app.py"
+        app = AppTest.from_file(app_path, default_timeout=10).run()
+        app.text_input[0].set_value("visitor-test-key").run()
+        app.session_state["demo_session"] = "recycled-session"
+        app.chat_input[0].set_value("加班費如何計算？").run()
+
+        assert [element.value for element in app.error] == [
+            "API Key 或展示工作階段無效，請確認 Key，或重新整理頁面後再試。"
+        ]
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+
 
 def test_streamlit_byok_flow_keeps_visitor_key_out_of_rendered_history(monkeypatch):
     requests = []

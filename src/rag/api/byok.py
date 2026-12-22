@@ -78,7 +78,19 @@ class ByokSessionManager:
             now = self._clock()
             self._cleanup_expired(now)
             if len(self._sessions) >= self._max_tracked_sessions:
-                raise SessionCapacityExceeded()
+                # Every page load reserves a session, so recycle the oldest one
+                # that never sent a query. Dict order is issue order.
+                unused = next(
+                    (
+                        session_id
+                        for session_id, (_expiry, consumed) in self._sessions.items()
+                        if consumed == 0
+                    ),
+                    None,
+                )
+                if unused is None:
+                    raise SessionCapacityExceeded()
+                del self._sessions[unused]
             session_id = self._token_factory()
             if not session_id or "." in session_id:
                 raise ValueError("session token factory returned an invalid identifier")

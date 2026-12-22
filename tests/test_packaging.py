@@ -1,4 +1,5 @@
 import os
+import re
 import subprocess
 import sys
 import tarfile
@@ -22,6 +23,16 @@ def test_fastapi_import_has_no_dependency_warnings():
     )
 
     assert process.returncode == 0, process.stdout + process.stderr
+
+
+def test_compose_publishes_ports_on_loopback_only():
+    compose = (PROJECT_ROOT / "docker-compose.yml").read_text(encoding="utf-8")
+
+    assert re.findall(r'^ +- "([\d.:]+)"$', compose, re.MULTILINE) == [
+        "127.0.0.1:6333:6333",
+        "127.0.0.1:8000:8000",
+        "127.0.0.1:8501:8501",
+    ]
 
 
 def test_built_distributions_include_legal_terms_dictionary(tmp_path):
