@@ -119,7 +119,7 @@ Gemini `gemini-3.5-flash-lite` 與 OpenAI `gpt-5.6-luna` 都完成五筆 safety 
 
 **理由**:只保留兩份 sample 無法證明真正建索引的 15 部語料是哪一版；只在 UI 顯示條號也無法讓使用者回查官方法規。snapshot 把「何時、從哪裡、哪些條文」變成可機器驗證的輸入契約，逐引用 provenance 則把這份契約延伸到答案展示。UI 只把 `https://law.moj.gov.tw` 連結渲染成可點擊網址，避免任意 payload URL 變成釣魚連結。
 
-**Tradeoff**:法規一修訂，稽核會故意失敗，必須人工審閱差異、更新 snapshot、重建兩份索引並重跑評估。現有 Qdrant cloud collections 是舊 payload；在取得新的臨時 writer key 前仍相容但不會憑空出現新增的日期欄位。
+**Tradeoff**:法規一修訂，稽核會故意失敗，必須人工審閱差異、更新 snapshot、重建兩份索引並重跑評估。雲端 collections 已於 2026-08-30 以 blue-green 重建（`labor_laws_20260830_3ec5ade`）；更早建立的舊 payload 仍相容，但不會憑空出現新增的日期欄位。
 
 ## 11. 為什麼新增 60 題壓力集卻不取代 40 題正式集?
 
