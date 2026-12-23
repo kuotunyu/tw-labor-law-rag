@@ -230,6 +230,25 @@ def test_streamlit_byok_flow_keeps_visitor_key_out_of_rendered_history(monkeypat
         )
         app.run()
         assert not app.exception
+        assert not any("14 日" in str(element.value) for element in app.warning)
+
+        app.session_state["history"].append(
+            {
+                "role": "assistant",
+                "content": "婚假八日。[1]",
+                "sources": [
+                    {
+                        "index": 1,
+                        "doc": "勞工請假規則",
+                        "article": "第 2 條",
+                        "content": "勞工結婚者給予婚假八日，工資照給。",
+                    }
+                ],
+            }
+        )
+        app.run()
+        assert not app.exception
+        assert any("14 日" in str(element.value) for element in app.warning)
 
         clear_button = next(
             button for button in app.button if button.label == "清除 API Key"

@@ -28,9 +28,12 @@ from ui.api_client import (  # noqa: E402
     submit_query,
 )
 from ui.content import (  # noqa: E402
+    AMENDED_ARTICLES,
+    AMENDMENTS_CHECKED_ON,
     BYOK_PRIVACY_POINTS,
     EXAMPLE_QUESTIONS,
     KNOWLEDGE_BASE,
+    amendment_notices,
 )
 from ui.refusal_labels import refusal_stage_label  # noqa: E402
 
@@ -85,6 +88,10 @@ st.caption(
     "Hybrid Search + Reranker + 法源引用"
 )
 st.caption("資料源為全國法規資料庫（OGDL 授權）；本系統僅供法規檢索與技術展示，不是法律意見。")
+st.caption(
+    f"快照之後已施行的修正（{AMENDMENTS_CHECKED_ON} 核對）："
+    + "；".join(f"{item.law}{item.article}，{item.notice}" for item in AMENDED_ARTICLES)
+)
 
 
 @st.cache_data(ttl=60)
@@ -272,6 +279,8 @@ st.markdown('<div class="law-rule"></div>', unsafe_allow_html=True)
 def render_sources(sources: list[dict]) -> None:
     if not sources:
         return
+    for notice in amendment_notices(sources):
+        st.warning(notice)
     with st.expander(f"引用來源（{len(sources)}）"):
         for src in sources:
             st.markdown(f"**[{src['index']}] {src['doc']} {src['article']}**")
