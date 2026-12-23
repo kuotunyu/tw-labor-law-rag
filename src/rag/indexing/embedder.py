@@ -8,6 +8,7 @@ re-indexing with a different chunking strategy only embeds genuinely new text.
 from __future__ import annotations
 
 import hashlib
+import os
 import re
 import sqlite3
 import threading
@@ -16,6 +17,10 @@ from pathlib import Path
 import numpy as np
 
 from rag.config import DEFAULT_EMBEDDING_MODEL_REVISION
+
+# Transformers may otherwise fetch GPU kernels (executable code) from the Hub by tag.
+# Everything loaded here must stay on a reviewed commit, so the feature is off.
+os.environ["USE_HUB_KERNELS"] = "NO"
 
 _SQLITE_VAR_LIMIT = 500  # stay under SQLite's ~999 bound-variable cap
 _COMMIT_SHA = re.compile(r"[0-9a-fA-F]{40}")

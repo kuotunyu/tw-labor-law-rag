@@ -223,3 +223,9 @@ def test_reranker_restores_removed_prepare_for_model_api():
         "attention_mask": [1] * 8,
         "token_type_ids": [0] * 8,
     }
+
+
+def test_transformers_does_not_use_kernels_from_the_hub():
+    from transformers.modeling_utils import _kernels_enabled
+
+    assert not _kernels_enabled()
