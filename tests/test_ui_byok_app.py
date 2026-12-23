@@ -1,4 +1,5 @@
 import json
+import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
@@ -240,3 +241,43 @@ def test_streamlit_byok_flow_keeps_visitor_key_out_of_rendered_history(monkeypat
         server.shutdown()
         server.server_close()
         thread.join(timeout=5)
+
+
+def _contrast(first, second):
+    def luminance(colour):
+        channels = [int(colour[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+        linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+        return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+    low, high = sorted((luminance(first), luminance(second)))
+    return (high + 0.05) / (low + 0.05)
+
+
+def test_page_colours_follow_the_streamlit_theme():
+    source = (Path(__file__).parents[1] / "ui" / "app.py").read_text(encoding="utf-8")
+    css = source.split("<style>", 1)[1].split("</style>", 1)[0]
+    root = css.split(":root {", 1)[1].split("    }\n", 1)[0]
+    pairs = {
+        name: (light, dark)
+        for name, light, dark in re.findall(
+            r"--law-([\w-]+): light-dark\((#\w+|rgba\([^)]*\)), (#\w+|rgba\([^)]*\)|transparent)\);",
+            root,
+        )
+    }
+
+    assert set(pairs) == set(re.findall(r"--law-([\w-]+):", root))
+    # Anything fixed outside the pairs would stay light behind Streamlit's dark text.
+    rest = css.replace(root, "")
+    assert not re.findall(
+        r"(?i)#[0-9a-f]{3,8}\b|\b(?:rgb|hsl)a?\(|:\s*(?:white|black)\b|color-scheme:", rest
+    )
+    assert source.count("<style>") == 1
+    assert set(re.findall(r"var\(--law-([\w-]+)\)", rest)) <= set(pairs)
+    assert ".stApp { background: var(--law-paper); color: var(--law-ink); }" in rest
+    assert pairs["header"][1] == "rgba(18, 19, 21, .92)"
+    assert pairs["paper"][1] == "transparent"
+    for name in ("ink", "muted", "accent"):
+        light, dark = pairs[name]
+        assert _contrast(light, pairs["paper"][0]) >= 4.5
+        for streamlit_dark in ("#0e1117", "#171614"):  # 1.58 and 1.67
+            assert _contrast(dark, streamlit_dark) >= 4.5

@@ -44,16 +44,19 @@ st.set_page_config(page_title="勞動法規 RAG 問答", page_icon="⚖️", lay
 st.markdown(
     """
     <style>
+    /* Streamlit sets color-scheme on .stApp, so light-dark() follows its theme.
+       The dark page keeps the background Streamlit paints on <body>. */
     :root {
-      --law-ink: #20242c;
-      --law-muted: #667085;
-      --law-paper: #fbfaf7;
-      --law-line: #d8d2c5;
-      --law-accent: #a43b32;
-      --law-accent-soft: #f5e9e6;
+      --law-ink: light-dark(#20242c, #fafafa);
+      --law-muted: light-dark(#667085, #a9afbb);
+      --law-paper: light-dark(#fbfaf7, transparent);
+      --law-header: light-dark(rgba(251, 250, 247, .92), rgba(18, 19, 21, .92));
+      --law-line: light-dark(#d8d2c5, #41444c);
+      --law-accent: light-dark(#a43b32, #f2958b);
+      --law-accent-soft: light-dark(#f5e9e6, #3a2220);
     }
     .stApp { background: var(--law-paper); color: var(--law-ink); }
-    [data-testid="stHeader"] { background: rgba(251, 250, 247, .92); }
+    [data-testid="stHeader"] { background: var(--law-header); }
     [data-testid="stSidebar"] { border-right: 1px solid var(--law-line); }
     .block-container { max-width: 980px; padding-top: 2.25rem; }
     .law-eyebrow {
