@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 from ui.content import (
+    AMENDED_ARTICLES,
     BYOK_PRIVACY_POINTS,
     EXAMPLE_QUESTIONS,
     KNOWLEDGE_BASE,
@@ -21,6 +22,18 @@ def test_public_knowledge_summary_tracks_the_release_snapshot():
     assert KNOWLEDGE_BASE.articles == snapshot["article_count"] == 884
 
 
+def test_amended_articles_exist_in_the_snapshot():
+    snapshot = json.loads(
+        (PROJECT_ROOT / "release/corpus_article_snapshot.json").read_text(encoding="utf-8")
+    )
+    articles = {
+        (law["name"], item["article"]) for law in snapshot["laws"] for item in law["articles"]
+    }
+
+    assert AMENDED_ARTICLES
+    assert all((item.law, item.article) in articles for item in AMENDED_ARTICLES)
+
+
 def test_examples_are_unique_grouped_and_cover_the_demo_journey():
     grouped = examples_by_category()
 
@@ -33,7 +46,7 @@ def test_examples_are_unique_grouped_and_cover_the_demo_journey():
 
 def test_byok_privacy_points_explain_storage_and_cost_ownership():
     assert BYOK_PRIVACY_POINTS == (
-        "只保留在目前瀏覽器工作階段",
+        "API Key 只保留在目前瀏覽器工作階段",
         "不寫入檔案或聊天紀錄",
         "模型費用由 API Key 持有人承擔",
     )

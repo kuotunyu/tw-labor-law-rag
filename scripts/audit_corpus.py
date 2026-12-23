@@ -42,6 +42,7 @@ from rag.corpus_audit import (
     build_snapshot,
     compare_article_snapshots,
     compare_snapshots,
+    is_not_yet_in_force,
     summarize_changes,
 )
 
@@ -163,6 +164,11 @@ def _report(
 def _run(args: argparse.Namespace) -> int:
     live, live_articles = build_live_snapshots(snapshot_date=args.snapshot_date)
     if args.write is not None:
+        today = date.fromisoformat(args.snapshot_date)
+        pending = [law["name"] for law in live["laws"] if is_not_yet_in_force(law, today=today)]
+        if pending:
+            print(json.dumps({"status": "not_in_force", "laws": pending}, ensure_ascii=False))
+            return 1
         law_target = _resolve_project_path(args.write)
         article_target = _resolve_project_path(args.article_write)
         _write_snapshot(law_target, live)

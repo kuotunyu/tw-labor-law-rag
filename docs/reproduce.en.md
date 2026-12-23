@@ -39,6 +39,8 @@ uv run python scripts/ask.py "加班費怎麼算?"
 uv run python scripts/run_api.py
 ```
 
+If the official file for a law already holds text that is not yet in force, `download_corpus.py` keeps the existing local copy; with no such copy it lists the law as missing and exits with status 1; an index built afterwards has no source for that law. As of 2026-12-23 this applies to the Gender Equality in Employment Act (性別平等工作法).
+
 ## Scope
 
 This is the `v0.3.5` source-only runtime and deployment release. Its formal model-quality metrics retain the unchanged `v0.1.0` evidence baseline. This release adds a reviewer-first private BYOK interface, a ten-case offline portfolio regression, and a content-free 15-instrument/884-article freshness baseline without presenting the compact demonstration as a new model-quality benchmark. The v0.3.2 Gemini/OpenAI safety cross-check remains archived provider evidence: Gemini observed refusal accuracy `0.8`, citation success `1.0`, and estimated cost `US$0.0022620`; OpenAI observed refusal accuracy `1.0`, citation success `1.0`, and estimated cost `US$0.0026414`. Its strict public trace excludes question/answer text, provider payloads, and credentials, and the cross-check does not replace the formal model-quality baseline. This is an evidence-backed software portfolio artifact, not legal advice or a production legal service. The complete corpus, model weights, private indexes, and raw provider artifacts remain outside this source release.

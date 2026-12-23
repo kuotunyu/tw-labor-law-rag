@@ -82,6 +82,7 @@ scripts/verify_private_space.py
 scripts/verify_qdrant_reader.py
 scripts/verify_release.py
 src/rag/__init__.py
+src/rag/amendments.py
 src/rag/api/__init__.py
 src/rag/api/byok.py
 src/rag/api/main.py
@@ -118,6 +119,7 @@ src/rag/retrieval/pipeline.py
 src/rag/retrieval/reranker.py
 src/rag/retrieval/retriever.py
 src/rag/wage_arrears_regression.py
+tests/test_amendments.py
 tests/test_answerer.py
 tests/test_api_response.py
 tests/test_bm25_index.py

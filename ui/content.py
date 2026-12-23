@@ -15,6 +15,15 @@ class KnowledgeBaseSummary:
 
 
 @dataclass(frozen=True)
+class AmendedArticle:
+    """An article updated after the audited snapshot (see ``rag.amendments``)."""
+
+    law: str
+    article: str
+    notice: str
+
+
+@dataclass(frozen=True)
 class ExampleQuestion:
     """One curated question that still uses the production query path."""
 
@@ -26,8 +35,18 @@ class ExampleQuestion:
 
 KNOWLEDGE_BASE = KnowledgeBaseSummary("2026-08-29", 15, 884)
 
+# Shown to visitors; ``rag.amendments`` applies the wording to each answer.
+AMENDMENTS_CHECKED_ON = "2026-12-23"
+AMENDED_ARTICLES = (
+    AmendedArticle(
+        "勞工請假規則",
+        "第 2 條",
+        "婚假已由 8 日改為 14 日，工資照給（2026-09-30 修正，2026-10-01 施行）。",
+    ),
+)
+
 BYOK_PRIVACY_POINTS = (
-    "只保留在目前瀏覽器工作階段",
+    "API Key 只保留在目前瀏覽器工作階段",
     "不寫入檔案或聊天紀錄",
     "模型費用由 API Key 持有人承擔",
 )

@@ -2,7 +2,7 @@
 
 [English](reproduce.en.md) ｜ [繁體中文](reproduce.md)
 
-[README](../README.md) 只留最短的啟動方式；完整的執行、測試與檢查說明原樣移到這裡。
+[README](../README.md) 只留最短的啟動方式；完整的執行、測試與檢查說明移到這裡。
 
 ## 在本機跑起來
 
@@ -19,6 +19,9 @@ cp .env.example .env
 # 3. 下載語料(全國法規資料庫官方開放資料,約 30MB,首次執行)
 uv run python scripts/download_corpus.py
 
+#    若某部法規的官方檔已換成尚未施行的條文，會保留本機既有版本；沒有既有版本時列為缺少並結束(狀態 1)，之後建的索引就查不到這部法。
+#    2026-12-23 時《性別平等工作法》就是這種情況。
+
 # 4. 建索引(向量 + BM25,兩種 chunking 策略各一份;有 GPU 約 1 分鐘)
 uv run python scripts/build_index.py
 
@@ -27,7 +30,7 @@ uv run python scripts/ask.py "加班費怎麼算?"
 
 # 6. 或啟動 API + 前端
 uv run python scripts/run_api.py &          # http://localhost:8000/docs
-uv run streamlit run ui/app.py              # http://localhost:8501
+uv run streamlit run ui/app.py --server.address 127.0.0.1   # http://localhost:8501
 ```
 
 ### 用 Docker(Qdrant server mode)

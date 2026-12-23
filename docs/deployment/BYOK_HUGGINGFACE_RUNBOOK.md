@@ -6,13 +6,13 @@
 
 - 一個 Hugging Face Docker Space 對外只開 Streamlit `0.0.0.0:7860`；FastAPI 只綁 `127.0.0.1:8000`。
 - Space Secrets 只允許 `QDRANT_API_KEY` 與 `SESSION_SIGNING_SECRET`。
-- `QDRANT_API_KEY` 必須只讀且只可存取 `labor_laws_structure`、`labor_laws_fixed`。
+- `QDRANT_API_KEY` 必須只讀且只可存取目前 `COLLECTION_NAME` 對應的兩個 collections（現為 `labor_laws_20260830_3ec5ade_structure`、`labor_laws_20260830_3ec5ade_fixed`）。
 - 禁止在 Space 設定 `GEMINI_API_KEY`、`OPENAI_API_KEY` 或 Qdrant write/manage Key。
 - 訪客 Key 不得貼入 issue、commit、終端輸出、聊天或 `.env`；只可輸入 UI 密碼欄位。
 - 本部署只允許 Qdrant Free Tier 與 Hugging Face `cpu-basic`；不得申請付費硬體、持久 storage 或額外 replica。
 - LLM 費用由訪客自己的 API Key 承擔，部署端不持有或代付模型額度。
 - 正式 Gemini／OpenAI cross-check 的每家 US$5 額度只適用於本機、專案專用金鑰的評估 runner；不得把擁有者的評估金鑰放進公開 Space。
-- BGE-M3 與 reranker 固定在已審閱的官方 immutable revision，且 `trust_remote_code=False`。Transformers 4.x 因 FlagEmbedding 相容性暫留四組已知 advisory 例外；專案不使用其 Trainer、LightGlue、X-CLIP 或遠端自訂程式碼路徑，CI 只忽略這四組明確編號，任何新增 advisory 仍會失敗。
+- BGE-M3 與 reranker 固定在已審閱的官方 immutable revision，且 `trust_remote_code=False`。Transformers 固定在 5.x（`>=5.25,<6`），CI 的 `pip-audit --local` 不忽略任何 advisory，出現新 advisory 就會失敗。
 
 ## 2. 本機驗證
 
@@ -30,7 +30,7 @@ uv run python scripts/verify_release.py
 ```
 
 Windows 專案路徑若含中文，`PYTHONUTF8=1` 可避免 `pip-audit` 的 `pip-api` 把子程序輸出以錯誤編碼解碼；它不會變更 audit 範圍或忽略項目。
-`transformers>=5.5,<6` 排除 4.x 模型設定載入 RCE；模型 revision 必須是完整 40 位 commit SHA，並先解析為不可變的 Hub snapshot 本機路徑。本專案的窄相容層只補回 FlagEmbedding 1.4 對 XLM-R pair encoding 所需的舊 API，`trust_remote_code=False` 仍維持不變。
+`transformers>=5.25,<6` 排除 4.x 模型設定載入 RCE 與 `transformers serve` 的模型限制繞過；模型 revision 必須是完整 40 位 commit SHA，並先解析為不可變的 Hub snapshot 本機路徑。本專案的窄相容層只補回 FlagEmbedding 1.4 對 XLM-R pair encoding 所需的舊 API，`trust_remote_code=False` 仍維持不變。
 
 任何一項失敗都停止部署；不得用真實 API 呼叫代替離線測試。
 

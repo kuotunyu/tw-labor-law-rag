@@ -14,8 +14,9 @@ Two refusal layers (see ``DESIGN.md``, section 4):
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
+from rag.amendments import apply_amendments
 from rag.evaluation import RefusalStage
 from rag.generation.llm import LLMAdapter
 from rag.generation.prompts import REFUSAL_PHRASE, SYSTEM_PROMPT, build_user_prompt
@@ -65,6 +66,7 @@ class Answerer:
         if self.pipeline.reranker is not None and retrieval.top_score < self.refusal_threshold:
             return self._refuse(retrieval, stage="threshold")
 
+        retrieval = replace(retrieval, hits=apply_amendments(retrieval.hits))
         generation = self.llm.generate(
             SYSTEM_PROMPT, build_user_prompt(question, retrieval.hits), temperature=self.temperature
         )

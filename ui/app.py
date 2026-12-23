@@ -28,6 +28,8 @@ from ui.api_client import (  # noqa: E402
     submit_query,
 )
 from ui.content import (  # noqa: E402
+    AMENDED_ARTICLES,
+    AMENDMENTS_CHECKED_ON,
     BYOK_PRIVACY_POINTS,
     EXAMPLE_QUESTIONS,
     KNOWLEDGE_BASE,
@@ -44,16 +46,19 @@ st.set_page_config(page_title="勞動法規 RAG 問答", page_icon="⚖️", lay
 st.markdown(
     """
     <style>
+    /* Streamlit sets color-scheme on .stApp, so light-dark() follows its theme.
+       The dark page keeps the background Streamlit paints on <body>. */
     :root {
-      --law-ink: #20242c;
-      --law-muted: #667085;
-      --law-paper: #fbfaf7;
-      --law-line: #d8d2c5;
-      --law-accent: #a43b32;
-      --law-accent-soft: #f5e9e6;
+      --law-ink: light-dark(#20242c, #fafafa);
+      --law-muted: light-dark(#667085, #a9afbb);
+      --law-paper: light-dark(#fbfaf7, transparent);
+      --law-header: light-dark(rgba(251, 250, 247, .92), rgba(18, 19, 21, .92));
+      --law-line: light-dark(#d8d2c5, #41444c);
+      --law-accent: light-dark(#a43b32, #f2958b);
+      --law-accent-soft: light-dark(#f5e9e6, #3a2220);
     }
     .stApp { background: var(--law-paper); color: var(--law-ink); }
-    [data-testid="stHeader"] { background: rgba(251, 250, 247, .92); }
+    [data-testid="stHeader"] { background: var(--law-header); }
     [data-testid="stSidebar"] { border-right: 1px solid var(--law-line); }
     .block-container { max-width: 980px; padding-top: 2.25rem; }
     .law-eyebrow {
@@ -82,6 +87,10 @@ st.caption(
     "Hybrid Search + Reranker + 法源引用"
 )
 st.caption("資料源為全國法規資料庫（OGDL 授權）；本系統僅供法規檢索與技術展示，不是法律意見。")
+st.caption(
+    f"快照之後已施行的修正已套用到回答（{AMENDMENTS_CHECKED_ON} 核對）："
+    + "；".join(f"{item.law}{item.article}，{item.notice}" for item in AMENDED_ARTICLES)
+)
 
 
 @st.cache_data(ttl=60)
@@ -135,7 +144,7 @@ def clear_provider_key() -> None:
 def byok_error_message(status_code: int) -> str:
     return {
         400: "輸入內容不符合公開展示的限制，請縮短問題或檢查設定。",
-        401: "API Key 或展示工作階段無效，請確認 Key 後再試。",
+        401: "API Key 或展示工作階段無效，請確認 Key，或重新整理頁面後再試。",
         429: "目前已達展示額度或同時使用上限，請稍後再試。",
         502: "模型服務目前無法完成回答，請稍後再試。",
         503: "檢索服務尚未就緒，請稍後再試。",

@@ -124,7 +124,7 @@ def test_session_capacity_recovers_after_expired_state_is_cleaned():
         clock=lambda: now[0],
         token_factory=lambda: next(session_ids),
     )
-    manager.issue()
+    manager.consume(manager.issue())
 
     with pytest.raises(SessionCapacityExceeded):
         manager.issue()
@@ -133,6 +133,30 @@ def test_session_capacity_recovers_after_expired_state_is_cleaned():
     replacement = manager.issue()
     assert replacement.startswith("replacement-session.")
     assert manager.tracked_sessions == 1
+
+
+def test_full_table_recycles_oldest_unused_session_and_keeps_used_ones():
+    session_ids = iter(["used", "unused-old", "unused-new", "fourth"])
+    manager = ByokSessionManager(
+        secret="session-secret",
+        query_limit=20,
+        ttl_seconds=60,
+        max_tracked_sessions=3,
+        clock=lambda: 1_000.0,
+        token_factory=lambda: next(session_ids),
+    )
+    used, unused_old, unused_new = (manager.issue() for _ in range(3))
+    manager.consume(used)
+
+    fourth = manager.issue()
+
+    assert manager.tracked_sessions == 3
+    with pytest.raises(InvalidDemoSession):
+        manager.consume(unused_old)
+    for token in (used, unused_new, fourth):
+        manager.consume(token)
+    with pytest.raises(SessionCapacityExceeded):
+        manager.issue()
 
 
 def test_concurrency_gate_rejects_instead_of_queueing():

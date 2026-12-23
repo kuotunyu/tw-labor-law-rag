@@ -1,3 +1,4 @@
+import asyncio
 import warnings
 from types import SimpleNamespace
 
@@ -731,13 +732,40 @@ def test_session_endpoint_maps_capacity_to_429(monkeypatch):
     )
     monkeypatch.setattr(api_main.state, "settings", settings, raising=False)
     monkeypatch.setattr(api_main.state, "byok_sessions", manager, raising=False)
-    api_main.create_session()
+    manager.consume(api_main.create_session().token)
 
     with pytest.raises(HTTPException) as exc_info:
         api_main.create_session()
 
     assert exc_info.value.status_code == 429
     assert exc_info.value.detail == "session_capacity_exceeded"
+
+
+@pytest.mark.parametrize(
+    ("build_settings", "cache_expected"),
+    [(byok_settings, False), (configured_settings, True)],
+)
+def test_startup_keeps_question_embeddings_off_disk_in_byok_mode(
+    monkeypatch, tmp_path, build_settings, cache_expected
+):
+    settings = build_settings(storage_dir=tmp_path, device="cpu")
+    app_state = api_main.AppState()
+    app_state.configure_runtime = lambda _settings: None
+    monkeypatch.setattr(api_main, "state", app_state)
+    monkeypatch.setattr(api_main, "get_settings", lambda: settings)
+    monkeypatch.setattr(
+        api_main, "VectorStore", lambda _settings: SimpleNamespace(close=lambda: None)
+    )
+    monkeypatch.setattr(api_main, "Reranker", lambda **_kwargs: object())
+
+    async def start_and_stop():
+        async with api_main.lifespan(api_main.app):
+            pass
+
+    asyncio.run(start_and_stop())
+
+    app_state.embedder.close()
+    assert (tmp_path / "emb_cache.sqlite").exists() is cache_expected
 
 
 def test_configure_runtime_builds_each_bm25_index_once_from_qdrant():

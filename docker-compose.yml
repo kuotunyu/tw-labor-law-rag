@@ -22,11 +22,14 @@
 #   docker build -t <project>-api -t <project>-ui .
 #   docker compose up -d api ui
 
+# Ports are published on 127.0.0.1 only: Qdrant and the API have no login, and
+# the API uses the provider keys in .env.
+
 services:
   qdrant:
     image: qdrant/qdrant:latest
     ports:
-      - "6333:6333"
+      - "127.0.0.1:6333:6333"
     volumes:
       - qdrant_data:/qdrant/storage
 
@@ -39,7 +42,7 @@ services:
       - QDRANT_MODE=server
       - QDRANT_URL=http://qdrant:6333
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     volumes:
       - ./storage:/app/storage
       - ./data:/app/data
@@ -59,7 +62,7 @@ services:
     environment:
       - API_URL=http://api:8000
     ports:
-      - "8501:8501"
+      - "127.0.0.1:8501:8501"
     depends_on:
       - api
 

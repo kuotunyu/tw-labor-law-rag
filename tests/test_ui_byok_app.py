@@ -1,9 +1,34 @@
 import json
+import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
 
 from streamlit.testing.v1 import AppTest
+
+from scripts.run_ui_fixture_api import FixtureHandler
+
+
+def test_rejected_demo_session_tells_the_visitor_to_reload(monkeypatch):
+    server = ThreadingHTTPServer(("127.0.0.1", 0), FixtureHandler)
+    thread = Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    monkeypatch.setenv("API_URL", f"http://127.0.0.1:{server.server_port}")
+
+    try:
+        app_path = Path(__file__).parents[1] / "ui" / "app.py"
+        app = AppTest.from_file(app_path, default_timeout=10).run()
+        app.text_input[0].set_value("visitor-test-key").run()
+        app.session_state["demo_session"] = "recycled-session"
+        app.chat_input[0].set_value("加班費如何計算？").run()
+
+        assert [element.value for element in app.error] == [
+            "API Key 或展示工作階段無效，請確認 Key，或重新整理頁面後再試。"
+        ]
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
 
 
 def test_streamlit_byok_flow_keeps_visitor_key_out_of_rendered_history(monkeypatch):
@@ -205,6 +230,7 @@ def test_streamlit_byok_flow_keeps_visitor_key_out_of_rendered_history(monkeypat
         )
         app.run()
         assert not app.exception
+        assert any("婚假已由 8 日改為 14 日" in str(element.value) for element in app.caption)
 
         clear_button = next(
             button for button in app.button if button.label == "清除 API Key"
@@ -216,3 +242,43 @@ def test_streamlit_byok_flow_keeps_visitor_key_out_of_rendered_history(monkeypat
         server.shutdown()
         server.server_close()
         thread.join(timeout=5)
+
+
+def _contrast(first, second):
+    def luminance(colour):
+        channels = [int(colour[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+        linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+        return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+    low, high = sorted((luminance(first), luminance(second)))
+    return (high + 0.05) / (low + 0.05)
+
+
+def test_page_colours_follow_the_streamlit_theme():
+    source = (Path(__file__).parents[1] / "ui" / "app.py").read_text(encoding="utf-8")
+    css = source.split("<style>", 1)[1].split("</style>", 1)[0]
+    root = css.split(":root {", 1)[1].split("    }\n", 1)[0]
+    pairs = {
+        name: (light, dark)
+        for name, light, dark in re.findall(
+            r"--law-([\w-]+): light-dark\((#\w+|rgba\([^)]*\)), (#\w+|rgba\([^)]*\)|transparent)\);",
+            root,
+        )
+    }
+
+    assert set(pairs) == set(re.findall(r"--law-([\w-]+):", root))
+    # Anything fixed outside the pairs would stay light behind Streamlit's dark text.
+    rest = css.replace(root, "")
+    assert not re.findall(
+        r"(?i)#[0-9a-f]{3,8}\b|\b(?:rgb|hsl)a?\(|:\s*(?:white|black)\b|color-scheme:", rest
+    )
+    assert source.count("<style>") == 1
+    assert set(re.findall(r"var\(--law-([\w-]+)\)", rest)) <= set(pairs)
+    assert ".stApp { background: var(--law-paper); color: var(--law-ink); }" in rest
+    assert pairs["header"][1] == "rgba(18, 19, 21, .92)"
+    assert pairs["paper"][1] == "transparent"
+    for name in ("ink", "muted", "accent"):
+        light, dark = pairs[name]
+        assert _contrast(light, pairs["paper"][0]) >= 4.5
+        for streamlit_dark in ("#0e1117", "#171614"):  # 1.58 and 1.67
+            assert _contrast(dark, streamlit_dark) >= 4.5

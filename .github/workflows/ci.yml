@@ -36,6 +36,7 @@ jobs:
       # Full dependency set, but no model weights or provider calls: heavy
       # components stay lazy and the release verifier is pure/offline.
       - name: Install dependencies
+        id: install
         run: uv sync --locked
 
       - name: Lint
@@ -46,10 +47,14 @@ jobs:
           uv run bandit -r src scripts -ll
           uv run pip-audit --local
 
+      # These two also run when the audit fails, so a new upstream advisory without a
+      # fix does not hide the test results. The job still fails.
       - name: Verify release evidence and public boundary
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: uv run python scripts/verify_release.py
 
       - name: Run tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: uv run pytest -v
 
       - name: Build package
