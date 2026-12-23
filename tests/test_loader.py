@@ -4,6 +4,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
+from pypdf.errors import PyPdfError
 
 from rag.ingestion.loader import load_corpus, load_file, load_law_json, load_markdown
 from scripts import download_corpus
@@ -230,3 +231,71 @@ def test_download_dump_never_overwrites_valid_cache_with_invalid_force_download(
 
     assert path.read_bytes() == original
     assert not (tmp_path / "chlaw_acts.part").exists()
+
+
+def _write_pdf(path: Path, pages: list[str]) -> None:
+    """Write a small PDF whose text can only be read through the font's /ToUnicode map."""
+    chars = sorted(set("".join(pages)))
+    codes = {char: f"{code:04X}" for code, char in enumerate(chars, start=1)}
+    mapping = "\n".join(f"<{code}> <{ord(char):04X}>" for char, code in codes.items())
+    cmap = (
+        "/CIDInit /ProcSet findresource begin\nbegincmap\n"
+        "1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n"
+        f"{len(chars)} beginbfchar\n{mapping}\nendbfchar\nendcmap"
+    )
+
+    def stream(body: str) -> str:
+        return f"<< /Length {len(body)} >>\nstream\n{body}\nendstream"
+
+    first_page = 6
+    kids = " ".join(f"{first_page + 2 * i} 0 R" for i in range(len(pages)))
+    objects = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        f"<< /Type /Pages /Kids [{kids}] /Count {len(pages)} >>",
+        "<< /Type /Font /Subtype /Type0 /BaseFont /Test /Encoding /Identity-H"
+        " /DescendantFonts [4 0 R] /ToUnicode 5 0 R >>",
+        "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Test /DW 1000"
+        " /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> >>",
+        stream(cmap),
+    ]
+    for i, text in enumerate(pages):
+        shown = "".join(codes[char] for char in text)
+        objects.append(
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842]"
+            f" /Resources << /Font << /F1 3 0 R >> >> /Contents {first_page + 2 * i + 1} 0 R >>"
+        )
+        objects.append(stream(f"BT /F1 12 Tf 50 780 Td <{shown}> Tj ET"))
+
+    data = b"%PDF-1.7\n"
+    offsets = []
+    for number, body in enumerate(objects, start=1):
+        offsets.append(len(data))
+        data += f"{number} 0 obj\n{body}\nendobj\n".encode("ascii")
+    xref = len(data)
+    data += f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode("ascii")
+    data += "".join(f"{offset:010d} 00000 n \n" for offset in offsets).encode("ascii")
+    data += f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\n".encode("ascii")
+    data += f"startxref\n{xref}\n%%EOF\n".encode("ascii")
+    path.write_bytes(data)
+
+
+def test_load_pdf_reads_chinese_text_page_by_page(tmp_path):
+    path = tmp_path / "請假說明.pdf"
+    _write_pdf(path, ["勞工結婚者給予婚假八日。", " ", "普通傷病假一年內合計不得超過三十日。"])
+
+    units = load_file(path)
+
+    assert [(unit.chapter, unit.text) for unit in units] == [
+        ("第 1 頁", "勞工結婚者給予婚假八日。"),
+        ("第 3 頁", "普通傷病假一年內合計不得超過三十日。"),
+    ]
+    assert {unit.doc_title for unit in units} == {"請假說明"}
+    assert {unit.source_path for unit in units} == {str(path)}
+
+
+def test_load_pdf_rejects_a_file_that_is_not_a_pdf(tmp_path):
+    path = tmp_path / "broken.pdf"
+    path.write_text("not a pdf", encoding="utf-8")
+
+    with pytest.raises(PyPdfError):
+        load_file(path)

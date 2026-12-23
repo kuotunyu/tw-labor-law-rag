@@ -22,7 +22,7 @@ dependencies = [
     # removed tokenizer API; rag.retrieval.reranker supplies a narrow shim.
     "transformers>=5.5.0,<6.0",
     "qdrant-client>=1.12",
-    "pypdf>=6.15.0",
+    "pypdf>=7.4.2",
     "defusedxml>=0.7.1",
     "rank-bm25>=0.2.2",
     "jieba>=0.42.1",
