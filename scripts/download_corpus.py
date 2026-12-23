@@ -20,12 +20,18 @@ import json
 import re
 import sys
 import zipfile
+from datetime import date
 from pathlib import Path
 from typing import Iterator
 
 import httpx
 from defusedxml import ElementTree as ET
 from defusedxml.common import DefusedXmlException
+
+if __package__ in {None, ""}:
+    import _bootstrap  # noqa: F401
+
+from rag.corpus_audit import is_not_yet_in_force  # noqa: E402
 
 # Windows consoles default to a locale code page (e.g. cp950); force UTF-8 output.
 sys.stdout.reconfigure(encoding="utf-8")
@@ -205,6 +211,17 @@ def iter_laws(zip_path: Path) -> Iterator[dict]:
                     elem.clear()
 
 
+def _in_force_copy(path: Path) -> dict | None:
+    """Return the previously downloaded law if it is readable and already in force."""
+    try:
+        law = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(law, dict) or not law.get("articles"):
+        return None
+    return None if is_not_yet_in_force(law, today=date.today()) else law
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--force-download", action="store_true", help="re-download the dumps")
@@ -236,6 +253,20 @@ def main() -> None:
                 print(f"  [MISSING] {name}", flush=True)
                 continue
             out_path = LAWS_DIR / f"{name}.json"
+            if is_not_yet_in_force(law, today=date.today()):
+                kept = _in_force_copy(out_path)
+                print(
+                    f"  [NOT IN FORCE] {name}: the official file holds text amended "
+                    f"{law['last_amended']} that does not apply yet; "
+                    + ("kept the existing local file" if kept else "no in-force copy available"),
+                    flush=True,
+                )
+                if kept is None:
+                    # build_index.py reads every file in this folder.
+                    out_path.unlink(missing_ok=True)
+                    missing.append(name)
+                    continue
+                law = kept
             payload = json.dumps(law, ensure_ascii=False, indent=1)
             out_path.write_text(payload, encoding="utf-8")
             manifest.append(
@@ -252,8 +283,10 @@ def main() -> None:
                 f"  [ok] {name}: {len(law['articles'])} articles, amended {law['last_amended']}",
                 flush=True,
             )
-            if name in SAMPLE_LAWS:
-                (SAMPLE_DIR / out_path.name).write_text(payload, encoding="utf-8")
+            sample_path = SAMPLE_DIR / out_path.name
+            # Committed samples are pinned by hash in release/manifest.json.
+            if name in SAMPLE_LAWS and not sample_path.exists():
+                sample_path.write_text(payload, encoding="utf-8")
 
     (LAWS_DIR / "manifest.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8"

@@ -6,7 +6,6 @@ from ui.content import (
     BYOK_PRIVACY_POINTS,
     EXAMPLE_QUESTIONS,
     KNOWLEDGE_BASE,
-    amendment_notices,
     examples_by_category,
 )
 
@@ -33,17 +32,6 @@ def test_amended_articles_exist_in_the_snapshot():
 
     assert AMENDED_ARTICLES
     assert all((item.law, item.article) in articles for item in AMENDED_ARTICLES)
-
-
-def test_only_answers_citing_an_amended_article_get_a_notice():
-    marriage_leave = {"doc": "勞工請假規則", "article": "第 2 條"}
-
-    (notice,) = amendment_notices([marriage_leave, marriage_leave])
-
-    assert "14 日" in notice
-    assert amendment_notices([{"doc": "勞工請假規則", "article": "第 4 條"}]) == ()
-    assert amendment_notices([{"doc": "勞動基準法", "article": "第 2 條"}]) == ()
-    assert amendment_notices([{}]) == ()
 
 
 def test_examples_are_unique_grouped_and_cover_the_demo_journey():

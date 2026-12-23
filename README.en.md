@@ -46,6 +46,8 @@ uv run python scripts/build_index.py       # vector + BM25 indexes
 uv run python scripts/ask.py "加班費怎麼算?"
 ```
 
+Since 2026-12-23 the official file for the Gender Equality in Employment Act (性別平等工作法) holds text that is not yet in force. The downloader skips it, so a first download yields the other 14 laws and the index has no source for that Act.
+
 See [docs/reproduce.en.md](docs/reproduce.en.md) for the API and the offline reviewer path.
 
 ## How it works
@@ -96,7 +98,7 @@ Fusion raises recall but hurts ranking; the reranker restores it. Fixed-size chu
 - **Faithfulness and relevancy are archived LLM-judge scores:** the committed numeric verdicts can be re-aggregated, but complete generated answers and judge reasons are not published, so they cannot be re-judged from this repository. Retrieval and refusal numbers can be recomputed offline.
 - **The 0.03 reranker threshold is not a universal answerability classifier.** The stress set measured one direct false refusal among 40 answerable questions. A real-use question outside the formal set, written as a long colloquial narrative with the English word “deadline,” scored 0.0146 and was directly false-refused even though the correct article remained in the candidates; the available evidence does not estimate how often this happens.
 - **The knowledge base covers only these 15 instruments (snapshot audited 2026-08-29)**; it is not a general legal database, and statute amendments require a manual re-audit and index rebuild.
-- **Two instruments have been amended since the snapshot (checked against the national law database on 2026-12-23).** Article 2 of the Regulations of Leave-Taking of Workers raised marriage leave from 8 to 14 days, effective 2026-10-01; the knowledge base still holds the old text, and the answer page shows a warning when it cites that article. The Gender Equality in Employment Act was amended on 2026-12-02, but the amendments are not yet in force because the Executive Yuan has not set the date. Evaluation answers follow the snapshot.
+- **Two instruments have been amended since the snapshot (checked against the national law database on 2026-12-23).** Article 2 of the Regulations of Leave-Taking of Workers raised marriage leave from 8 to 14 days, effective 2026-10-01; the index still holds the 2026-08-29 text, and the current wording is substituted just before an answer is generated ([`src/rag/amendments.py`](src/rag/amendments.py)), so retrieval and the committed evaluation results are unaffected; a new end-to-end evaluation run would answer from the current wording. The Gender Equality in Employment Act was amended on 2026-12-02, but the amendments are not yet in force because the Executive Yuan has not set the date. Evaluation answers follow the snapshot.
 - This is a software portfolio artifact, not legal advice or a production legal service.
 
 ## Reproduce and test

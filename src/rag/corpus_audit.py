@@ -28,6 +28,16 @@ _CHANGE_KINDS = (
 )
 
 
+def is_not_yet_in_force(law: Mapping[str, Any], *, today: date) -> bool:
+    """True when the official record carries an effective date after ``today``.
+
+    The Ministry publishes promulgated text before it applies and uses 99991231
+    when the date has not been set. A blank date says nothing, so it is allowed.
+    """
+    value = str(law.get("effective_date", "")).strip()
+    return len(value) == 8 and value.isdigit() and value > today.strftime("%Y%m%d")
+
+
 def _canonical_json_bytes(value: object) -> bytes:
     return json.dumps(
         value,

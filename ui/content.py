@@ -16,7 +16,7 @@ class KnowledgeBaseSummary:
 
 @dataclass(frozen=True)
 class AmendedArticle:
-    """An article that changed after the audited snapshot was taken."""
+    """An article updated after the audited snapshot (see ``rag.amendments``)."""
 
     law: str
     article: str
@@ -35,8 +35,7 @@ class ExampleQuestion:
 
 KNOWLEDGE_BASE = KnowledgeBaseSummary("2026-08-29", 15, 884)
 
-# Checked against law.moj.gov.tw on AMENDMENTS_CHECKED_ON. Remove an entry once
-# the snapshot and index contain the amended text.
+# Shown to visitors; ``rag.amendments`` applies the wording to each answer.
 AMENDMENTS_CHECKED_ON = "2026-12-23"
 AMENDED_ARTICLES = (
     AmendedArticle(
@@ -84,17 +83,6 @@ EXAMPLE_QUESTIONS = (
         "著作權的保護期間是幾年？",
     ),
 )
-
-
-def amendment_notices(sources: list[dict]) -> tuple[str, ...]:
-    """Return a notice for every cited article that is out of date in the snapshot."""
-    cited = {(str(src.get("doc", "")), str(src.get("article", ""))) for src in sources}
-    return tuple(
-        f"{item.law}{item.article}在知識庫快照之後已修正：{item.notice}"
-        "上面的回答依舊條文產生，請以全國法規資料庫的現行條文為準。"
-        for item in AMENDED_ARTICLES
-        if (item.law, item.article) in cited
-    )
 
 
 def examples_by_category() -> dict[str, tuple[ExampleQuestion, ...]]:

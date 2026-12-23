@@ -6,6 +6,7 @@ import json
 import subprocess
 import sys
 import zipfile
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -15,8 +16,10 @@ from rag.corpus_audit import (
     build_snapshot,
     compare_article_snapshots,
     compare_snapshots,
+    is_not_yet_in_force,
     summarize_changes,
 )
+from rag.ingestion.loader import load_corpus
 from scripts import audit_corpus, download_corpus
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -454,3 +457,110 @@ def test_audit_corpus_cli_sanitizes_unsafe_archive_failure(monkeypatch, capsys):
     captured = capsys.readouterr()
     assert '"error_type": "CorpusArchiveError"' in captured.err
     assert "private unsafe XML detail" not in captured.err
+
+
+@pytest.mark.parametrize(
+    ("effective_date", "expected"),
+    [("99991231", True), ("20261224", True), ("20261223", False), ("20200101", False), ("", False)],
+)
+def test_is_not_yet_in_force(effective_date, expected):
+    law = _law("測試法", effective_date=effective_date)
+
+    assert is_not_yet_in_force(law, today=date(2026, 12, 23)) is expected
+
+
+def test_write_refuses_text_that_is_not_in_force(tmp_path, monkeypatch, capsys):
+    laws = [_law("測試法", effective_date="99991231")]
+    snapshots = (
+        build_snapshot(sources=[_source()], laws=laws, snapshot_date="2026-12-23"),
+        build_article_snapshot(laws, snapshot_date="2026-12-23"),
+    )
+    monkeypatch.setattr(audit_corpus, "build_live_snapshots", lambda **_kwargs: snapshots)
+    law_path, article_path = tmp_path / "law.json", tmp_path / "article.json"
+
+    code = audit_corpus.main(
+        [
+            "--write",
+            str(law_path),
+            "--article-write",
+            str(article_path),
+            "--snapshot-date",
+            "2026-12-23",
+        ]
+    )
+
+    assert code == 1
+    assert json.loads(capsys.readouterr().out) == {"status": "not_in_force", "laws": ["測試法"]}
+    assert not law_path.exists()
+    assert not article_path.exists()
+
+
+PENDING = "性別平等工作法"
+
+
+def _run_download(tmp_path, monkeypatch) -> tuple[int, Path]:
+    """Run the importer against a dump where one law is not in force yet."""
+    dumps = {
+        dump_id: [
+            {
+                **_law(name, effective_date="99991231" if name == PENDING else ""),
+                "abolished": False,
+            }
+            for name in targets
+        ]
+        for dump_id, (_url, targets) in download_corpus.DUMPS.items()
+    }
+    laws_dir = tmp_path / "laws"
+    monkeypatch.setattr(download_corpus, "LAWS_DIR", laws_dir)
+    monkeypatch.setattr(download_corpus, "SAMPLE_DIR", tmp_path / "sample")
+    monkeypatch.setattr(download_corpus, "download_dump", lambda dump_id, _url, force: dump_id)
+    monkeypatch.setattr(download_corpus, "iter_laws", lambda dump_id: iter(dumps[dump_id]))
+    monkeypatch.setattr(sys, "argv", ["download_corpus.py"])
+    try:
+        download_corpus.main()
+    except SystemExit as error:
+        return int(error.code), laws_dir
+    return 0, laws_dir
+
+
+def _loaded_laws(laws_dir: Path) -> set[str]:
+    return {unit.doc_title for unit in load_corpus(laws_dir)}
+
+
+def test_download_keeps_the_in_force_local_copy(tmp_path, monkeypatch):
+    path = tmp_path / "laws" / f"{PENDING}.json"
+    path.parent.mkdir()
+    _write_json(path, _law(PENDING, effective_date="20240308", content="現行條文。"))
+
+    code, laws_dir = _run_download(tmp_path, monkeypatch)
+
+    assert code == 0
+    assert json.loads(path.read_text(encoding="utf-8"))["articles"][0]["content"] == "現行條文。"
+    assert len(_loaded_laws(laws_dir)) == 15
+    assert len(json.loads((laws_dir / "manifest.json").read_text(encoding="utf-8"))) == 15
+
+
+@pytest.mark.parametrize("existing", ["none", "not_in_force", "corrupt"])
+def test_download_never_leaves_unusable_text_for_the_index(tmp_path, monkeypatch, existing):
+    path = tmp_path / "laws" / f"{PENDING}.json"
+    path.parent.mkdir()
+    if existing == "not_in_force":
+        _write_json(path, _law(PENDING, effective_date="99991231"))
+    elif existing == "corrupt":
+        path.write_text('{"name": "性別', encoding="utf-8")
+
+    code, laws_dir = _run_download(tmp_path, monkeypatch)
+
+    assert code == 1
+    assert len(_loaded_laws(laws_dir)) == 14
+    assert PENDING not in _loaded_laws(laws_dir)
+
+
+def test_download_does_not_overwrite_committed_samples(tmp_path, monkeypatch):
+    sample = tmp_path / "sample" / f"{download_corpus.SAMPLE_LAWS[0]}.json"
+    sample.parent.mkdir()
+    sample.write_text("pinned", encoding="utf-8")
+
+    _run_download(tmp_path, monkeypatch)
+
+    assert sample.read_text(encoding="utf-8") == "pinned"
